@@ -3,6 +3,7 @@ use tract_hir::internal::*;
 use tract_onnx::pb::*;
 
 mod ai_onnx_ml_linear;
+mod array_feature_extractor;
 mod attention;
 mod celu;
 mod conv_transpose;
@@ -22,6 +23,7 @@ mod trilu;
 pub fn suite() -> TestSuite {
     TestSuite::default()
         .with("ai_onnx_ml_linear", ai_onnx_ml_linear::suite())
+        .with("array_feature_extractor", array_feature_extractor::suite())
         .with("attention", attention::suite())
         .with("conv_transpose", conv_transpose::suite())
         .with("convolution", convolution::suite())
