@@ -1,4 +1,5 @@
 mod context;
+mod coverage;
 pub mod kernels;
 pub mod ops;
 mod rewrite_rules;
@@ -7,6 +8,10 @@ mod transform;
 pub mod utils;
 
 pub use context::with_cuda_stream;
+pub use coverage::UncoveredOp;
+pub use coverage::ensure_cuda_coverage;
+pub use coverage::mid_graph_readbacks;
+pub use coverage::uncovered_ops;
 use tract_core::internal::*;
 use tract_core::transform::ModelTransform;
 use tract_gpu::device::DeviceContext;
@@ -32,6 +37,9 @@ impl Runtime for CudaRuntime {
         context::cuda_context();
         CudaTransform.transform(&mut model)?;
         model.optimize()?;
+        if coverage::TRACT_CUDA_DISALLOW_MID_GRAPH_READBACKS.get() {
+            ensure_cuda_coverage(&model)?;
+        }
 
         let options = RunOptions { skip_order_opt_ram: true, ..options.clone() };
 

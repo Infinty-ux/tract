@@ -54,7 +54,7 @@ fn a_deployment_config_wins_over_global_knobs() -> anyhow::Result<()> {
 #[test]
 fn metal_coverage_is_checked_in_the_prepare_scope() -> anyhow::Result<()> {
     let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../harness/nnef-test-cases/metal-coverage");
+        .join("../../harness/nnef-test-cases/gpu-coverage");
     let runtime = tract::runtime_for_name("metal")?;
     let strict = RunOptions::new().knob("TRACT_METAL_DISALLOW_MID_GRAPH_READBACKS", "true");
     for name in ["covered", "host-prologue"] {
