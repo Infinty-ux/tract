@@ -12,6 +12,7 @@ mod global_lp_pool;
 mod missing_outputs;
 mod normalizer;
 mod optional_inputs;
+mod random;
 mod scaler;
 mod selu;
 mod slice;
@@ -31,6 +32,7 @@ pub fn suite() -> TestSuite {
         .with("missing_outputs", missing_outputs::suite())
         .with("normalizer", normalizer::suite())
         .with("optional_inputs", optional_inputs::suite())
+        .with("random", random::suite())
         .with("scaler", scaler::suite())
         .with("selu", selu::suite())
         .with("slice", slice::suite())

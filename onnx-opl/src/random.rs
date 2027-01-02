@@ -122,31 +122,27 @@ impl OpState for RandomState {
         _inputs: TVec<TValue>,
     ) -> TractResult<TVec<TValue>> {
         let op = op.downcast_ref::<Random>().context("op and state mismatch")?;
-        let mut tensor = unsafe {
-            Tensor::uninitialized_dt(
-                op.fact.datum_type,
-                &op.fact.shape.eval_to_usize(ctx.symbols)?,
-            )?
-        };
-        match &op.dist {
-            Dist::Uniform { low, high } => match op.fact.datum_type {
-                DatumType::F32 => sample_uniform::<f32>(&mut tensor, &mut self.0, low, high)?,
-                DatumType::F64 => sample_uniform::<f64>(&mut tensor, &mut self.0, low, high)?,
-                DatumType::F16 => {
-                    sample_uniform::<f32>(&mut tensor, &mut self.0, low, high)?;
-                    tensor = tensor.cast_to::<f16>()?.into_owned();
-                }
-                _ => bail!("Random only support float types"),
-            },
-            Dist::Normal { mean, dev } => match op.fact.datum_type {
-                DatumType::F32 => sample_normal::<f32>(&mut tensor, &mut self.0, mean, dev)?,
-                DatumType::F64 => sample_normal::<f64>(&mut tensor, &mut self.0, mean, dev)?,
-                DatumType::F16 => {
-                    sample_uniform::<f32>(&mut tensor, &mut self.0, mean, dev)?;
-                    tensor = tensor.cast_to::<f16>()?.into_owned();
-                }
-                _ => bail!("Random only support float types"),
-            },
+        let dt = op.fact.datum_type;
+        let sample_dt = if dt == DatumType::F16 { DatumType::F32 } else { dt };
+        let shape = op.fact.shape.eval_to_usize(ctx.symbols)?;
+        let mut tensor = unsafe { Tensor::uninitialized_dt(sample_dt, &shape)? };
+        match (&op.dist, sample_dt) {
+            (Dist::Uniform { low, high }, DatumType::F32) => {
+                sample_uniform::<f32>(&mut tensor, &mut self.0, low, high)?
+            }
+            (Dist::Uniform { low, high }, DatumType::F64) => {
+                sample_uniform::<f64>(&mut tensor, &mut self.0, low, high)?
+            }
+            (Dist::Normal { mean, dev }, DatumType::F32) => {
+                sample_normal::<f32>(&mut tensor, &mut self.0, mean, dev)?
+            }
+            (Dist::Normal { mean, dev }, DatumType::F64) => {
+                sample_normal::<f64>(&mut tensor, &mut self.0, mean, dev)?
+            }
+            _ => bail!("Random only supports float types"),
+        }
+        if dt == DatumType::F16 {
+            tensor = tensor.cast_to::<f16>()?.into_owned();
         }
         Ok(tvec!(tensor.into_tvalue()))
     }
