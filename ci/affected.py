@@ -295,6 +295,8 @@ def legs():
             leg(crates, f"{runner} / {crate}", triple, [Spec(crate, dev=True)])
     leg(crates, "cuda", host, [Spec(p, dev=True) for p in ["tract-gpu", "tract-cuda", "test-cuda", "test-cuda-bf16"]])
     leg(crates, "wgpu", host, [Spec(p, dev=True) for p in ["tract-wgpu", "test-wgpu"]])
+    leg(crates, "wgpu-pi5", "aarch64-unknown-linux-gnu",
+        [Spec(p, dev=True) for p in ["tract-wgpu", "test-wgpu"]])
     leg(crates, "metal", "aarch64-apple-darwin",
         [Spec(p, dev=True) for p in ["tract-gpu", "tract-metal", "test-metal", "test-metal-bf16"]])
     leg(crates, "fmt, clippy, etc", host,
