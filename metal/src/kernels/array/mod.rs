@@ -64,7 +64,7 @@ pub fn all_functions() -> Vec<String> {
     functions.extend(
         tract_gpu::tensor::DeviceTensor::SUPPORTED_DT
             .into_iter()
-            .flat_map(|dt| gather_nd::kernel_name(dt).ok()),
+            .flat_map(gather_nd::all_functions),
     );
 
     functions.extend(

@@ -18,7 +18,7 @@ for rt in $TRACT_RUNTIMES
 do
     case "$rt" in
         --cuda) backend=Cuda; truncated=CudaGatherNd;;
-        --metal) backend=Metal; truncated=GatherNd;;
+        --metal) backend=Metal; truncated=MetalGatherNd;;
         --runtime=wgpu) backend=Wgpu; truncated=GatherNd;;
         *) continue;;
     esac

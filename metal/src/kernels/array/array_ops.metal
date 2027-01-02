@@ -322,15 +322,18 @@ typedef decltype(gather<float>) gather_t;
     template [[host_name(                                                      \
         "array_ops::gather_" #tname)]] [[kernel]] gather_t gather<type>;
 
-// GatherNd with f32 coordinate rows: output element i copies the element of
-// slice `row = i / inner` at `i % inner`, the slice being picked in batch
-// `row / rows` by the n coordinates of that row. Negative coordinates wrap; a
-// coordinate still outside its axis, NaN included, yields 0.
+// GatherNd with coordinate rows in f32 or i64: output element i copies the
+// element of slice `row = i / inner` at `i % inner`, the slice being picked in
+// batch `row / rows` by the n coordinates of that row. Negative coordinates
+// wrap; a coordinate still outside its axis, NaN included, yields 0.
 //
 // params layout: [len, inner, rows, n, batch_stride, dims[4], strides[4]]
-template <typename T>
+static inline float gather_nd_whole(float c) { return trunc(c); }
+static inline long gather_nd_whole(long c) { return c; }
+
+template <typename T, typename C>
 [[kernel]] void gather_nd(device const void *data_b [[buffer(0)]],
-                          device const float *indices [[buffer(1)]],
+                          device const void *indices_b [[buffer(1)]],
                           device void *output_b [[buffer(2)]],
                           constant const long *params [[buffer(3)]],
                           uint tpig [[thread_position_in_grid]]) {
@@ -341,14 +344,15 @@ template <typename T>
     const long rows = params[2];
     const long n = params[3];
     device const T *data = (device const T *)data_b;
+    device const C *indices = (device const C *)indices_b;
     device T *output = (device T *)output_b;
     const long row = i / inner;
     long src = (row / rows) * params[4] + i % inner;
     for (long k = 0; k < n; k++) {
-        float c = trunc(indices[row * n + k]);
-        if (c < 0.0f)
-            c += (float)params[5 + k];
-        if (!(c >= 0.0f && c < (float)params[5 + k])) {
+        C c = gather_nd_whole(indices[row * n + k]);
+        if (c < 0)
+            c += (C)params[5 + k];
+        if (!(c >= 0 && c < (C)params[5 + k])) {
             output[i] = T(0);
             return;
         }
@@ -357,12 +361,15 @@ template <typename T>
     output[i] = data[src];
 }
 
-typedef decltype(gather_nd<float>) gather_nd_t;
+typedef decltype(gather_nd<float, float>) gather_nd_t;
 
 #define INSTANTIATE_GATHER_ND(tname, type)                                     \
-    template [[host_name(                                                      \
-        "array_ops::gather_nd_" #tname)]] [[kernel]] gather_nd_t               \
-        gather_nd<type>;
+    template [[host_name("array_ops::gather_nd_" #tname                        \
+                         "_by_f32")]] [[kernel]] gather_nd_t                   \
+        gather_nd<type, float>;                                                \
+    template [[host_name("array_ops::gather_nd_" #tname                        \
+                         "_by_i64")]] [[kernel]] gather_nd_t                   \
+        gather_nd<type, long>;
 
 // GatherElements: output element i, at coordinates c of the output, copies the
 // element of data at c, but for the gathered axis, where it is at the index found
@@ -526,7 +533,7 @@ INSTANTIATE_GATHER(f32, float)
 INSTANTIATE_GATHER(f16, half)
 INSTANTIATE_GATHER(i64, int64_t)
 
-// GatherNd: f32, f16 and i64 (indices are f32).
+// GatherNd: f32, f16 and i64 (indices are f32 or i64).
 INSTANTIATE_GATHER_ND(f32, float)
 INSTANTIATE_GATHER_ND(f16, half)
 INSTANTIATE_GATHER_ND(i64, int64_t)
